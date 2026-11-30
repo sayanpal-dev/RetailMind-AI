@@ -18,4 +18,9 @@ imageio
 imageio-ffmpeg
 torchvision
 soundfile
+sentence-transformers
+faiss-cpu
+langchain
+langchain-community
+langchain-huggingface
 
