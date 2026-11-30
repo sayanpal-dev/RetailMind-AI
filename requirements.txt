@@ -16,4 +16,6 @@ torch
 Pillow
 imageio
 imageio-ffmpeg
+torchvision
+soundfile
 
