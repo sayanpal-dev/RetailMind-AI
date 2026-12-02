@@ -1036,3 +1036,130 @@ models/day18_faiss/
 No new vector store is created.
 
 ---
+# Day 20: Hybrid Retrieval, Re-ranking and RAG Evaluation
+
+## Objective
+
+Improve RetailMind's RAG answer quality through hybrid retrieval,
+cross-encoder re-ranking and measured evaluation.
+
+## Dataset
+
+Day 20 reuses the Day 18 FAISS knowledge base and introduces a
+small curated question-answer evaluation dataset.
+
+## Hybrid Retrieval
+
+The retrieval pipeline combines:
+
+- BM25 keyword retrieval
+- FAISS semantic vector retrieval
+
+The two result sets are merged using rank-based fusion.
+
+## Cross-Encoder Re-ranking
+
+A pretrained cross-encoder scores query-document pairs and
+reorders retrieved passages by relevance.
+
+Only the highest-ranked passages are supplied to the LLM.
+
+## Pipeline
+
+```text
+Customer Question
+        ↓
+BM25 + FAISS Retrieval
+        ↓
+Hybrid Result Fusion
+        ↓
+Cross-Encoder Re-ranking
+        ↓
+Top Relevant Passages
+        ↓
+Grounded LLM
+        ↓
+Answer + Supporting Sources
+```
+
+## Evaluation
+
+RAGAS is used to evaluate:
+
+- Faithfulness
+- Answer relevance
+
+The Day 20 system is compared against the Day 19 vector-only baseline.
+
+## Generated Reports
+
+```text
+reports/day20_rag_evaluation.csv
+reports/day20_rag_comparison.csv
+```
+
+## Running Day 20
+
+```bash
+python src/day20_rag_evaluation.py
+```
+
+## Model Selection
+
+The retrieval configuration is selected using actual evaluation
+results rather than assuming that hybrid retrieval always performs
+better.
+# Day 21: Tool-Calling Retail Assistant
+
+## Objective
+
+Extend RetailMind AI with an agent that can select and execute
+tools for order and product-information lookups.
+
+## Dataset
+
+UCI Online Retail II historical transactions.
+
+## Tools
+
+- Order-status lookup
+- Historical product-sales lookup
+- RetailMind RAG knowledge search
+
+## Architecture
+
+Customer Question
+→ Gemini Tool Selection
+→ Python Lookup Tool
+→ Tool Result
+→ Grounded Response
+
+## Multi-Tool Support
+
+The assistant can execute multiple lookup tools when a customer
+question requires both order and product information.
+
+## RAG Integration
+
+The Day 19 RAG assistant is reused for product and policy
+knowledge questions.
+
+## Limitations
+
+Online Retail II does not contain live shipping status or current
+warehouse inventory.
+
+The assistant reports historical transaction information without
+inventing unavailable operational data.
+
+## Source File
+
+src/day21_tool_agent.py
+
+## Notebook
+
+notebooks/day21_tool_agent.ipynb
+
+## Running Day 21
+
+python src/day21_tool_agent.py
