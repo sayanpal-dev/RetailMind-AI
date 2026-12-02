@@ -29,6 +29,9 @@ Each increment remains part of the same RetailMind AI repository so that later m
 | Day 17 | Voice & Multimodal Search | Hugging Face TTS, CLIP |
 | Day 18 | Semantic Knowledge Base | Sentence Transformers, FAISS |
 | Day 19 | Grounded RAG Assistant | LangChain, FAISS, Gemini |
+| Day 20 | RAG Evaluation | Faithfulness, Grounding, Retrieval Evaluation |
+| Day 21 | Tool-Calling Retail Assistant | Gemini Function Calling, Order & Inventory Tools |
+| Day 22 | Multi-Agent Orchestration | LangGraph, Supervisor, Shared State |
 
 ---
 
@@ -1036,130 +1039,259 @@ models/day18_faiss/
 No new vector store is created.
 
 ---
-# Day 20: Hybrid Retrieval, Re-ranking and RAG Evaluation
+---
+
+# Day 20: RAG Evaluation
 
 ## Objective
 
-Improve RetailMind's RAG answer quality through hybrid retrieval,
-cross-encoder re-ranking and measured evaluation.
+Evaluate the Day 19 Retrieval-Augmented Generation assistant for answer quality, grounding, source support, and hallucination handling.
 
-## Dataset
+## Evaluation Approach
 
-Day 20 reuses the Day 18 FAISS knowledge base and introduces a
-small curated question-answer evaluation dataset.
+The evaluation uses a small collection of:
 
-## Hybrid Retrieval
+- Product-information questions
+- Store-policy questions
+- Questions with unavailable information
 
-The retrieval pipeline combines:
-
-- BM25 keyword retrieval
-- FAISS semantic vector retrieval
-
-The two result sets are merged using rank-based fusion.
-
-## Cross-Encoder Re-ranking
-
-A pretrained cross-encoder scores query-document pairs and
-reorders retrieved passages by relevance.
-
-Only the highest-ranked passages are supplied to the LLM.
-
-## Pipeline
+## Workflow
 
 ```text
-Customer Question
+Evaluation Question
         ↓
-BM25 + FAISS Retrieval
+Day 19 RAG Assistant
         ↓
-Hybrid Result Fusion
+Retrieved Passages
         ↓
-Cross-Encoder Re-ranking
+Generated Answer
         ↓
-Top Relevant Passages
+Faithfulness Review
         ↓
-Grounded LLM
-        ↓
-Answer + Supporting Sources
+Evaluation Report
 ```
 
-## Evaluation
+## Evaluation Criteria
 
-RAGAS is used to evaluate:
+- **Faithfulness:** Whether the answer is supported by retrieved passages.
+- **Source Relevance:** Whether the retrieved passages are relevant to the question.
+- **Abstention:** Whether the assistant appropriately declines unsupported questions.
+- **Grounding:** Whether factual claims are traceable to the knowledge base.
 
-- Faithfulness
-- Answer relevance
+## Main Notebook
 
-The Day 20 system is compared against the Day 19 vector-only baseline.
+```text
+notebooks/day20_rag_evaluation.ipynb
+```
 
-## Generated Reports
+## Generated Report
 
 ```text
 reports/day20_rag_evaluation.csv
-reports/day20_rag_comparison.csv
 ```
 
-## Running Day 20
+Manual quality scores are recorded only after reviewing actual answers and supporting passages.
 
-```bash
-python src/day20_rag_evaluation.py
-```
+---
 
-## Model Selection
-
-The retrieval configuration is selected using actual evaluation
-results rather than assuming that hybrid retrieval always performs
-better.
 # Day 21: Tool-Calling Retail Assistant
 
 ## Objective
 
-Extend RetailMind AI with an agent that can select and execute
-tools for order and product-information lookups.
+Extend RetailMind AI with an assistant that can execute tools for historical order and product-information lookups.
 
 ## Dataset
 
-UCI Online Retail II historical transactions.
+UCI Online Retail II historical transaction data.
 
-## Tools
+## Available Tools
 
-- Order-status lookup
+- Order/invoice lookup
 - Historical product-sales lookup
 - RetailMind RAG knowledge search
 
 ## Architecture
 
+```text
 Customer Question
-→ Gemini Tool Selection
-→ Python Lookup Tool
-→ Tool Result
-→ Grounded Response
+        ↓
+Gemini Tool Selection
+        ↓
+Selected Python Tool
+        ↓
+Tool Execution
+        ↓
+Tool Result
+        ↓
+Final Answer
+```
 
-## Multi-Tool Support
+## Function Calling
 
-The assistant can execute multiple lookup tools when a customer
-question requires both order and product information.
+The LLM identifies which tool is needed and supplies the required arguments from the user's question.
+
+## Multi-Tool Requests
+
+The assistant can execute more than one tool when a request involves multiple information needs.
 
 ## RAG Integration
 
-The Day 19 RAG assistant is reused for product and policy
-knowledge questions.
+Day 21 reuses the Day 19 RAG assistant for product and policy questions.
 
-## Limitations
+## Data Limitations
 
-Online Retail II does not contain live shipping status or current
-warehouse inventory.
+Online Retail II contains historical transactions rather than live operational data.
 
-The assistant reports historical transaction information without
-inventing unavailable operational data.
+The assistant does not invent:
 
-## Source File
+- Current shipping status
+- Delivery tracking
+- Current warehouse inventory
 
+## Main Source File
+
+```text
 src/day21_tool_agent.py
+```
 
 ## Notebook
 
+```text
 notebooks/day21_tool_agent.ipynb
+```
 
-## Running Day 21
+---
 
-python src/day21_tool_agent.py
+# Day 22: Multi-Agent Orchestration
+
+## Objective
+
+Coordinate specialized support, order, and inventory agents into one end-to-end RetailMind workflow.
+
+## Framework
+
+LangGraph is used to model the workflow as a graph of specialized nodes connected through a supervisor.
+
+## Specialized Agents
+
+### Order Agent
+
+Handles historical invoice and transaction lookups.
+
+### Inventory Agent
+
+Handles product-code and historical sales lookups.
+
+### Support Agent
+
+Uses the Day 19 RAG assistant for product and policy information.
+
+## Supervisor
+
+The supervisor:
+
+1. Examines the customer request.
+2. Identifies required specialist agents.
+3. Routes execution to the appropriate agent.
+4. Tracks completed tasks.
+5. Routes remaining tasks.
+6. Ends the workflow when all required tasks are complete.
+
+The current prototype uses deterministic routing rules.
+
+## Shared State
+
+The agents share:
+
+- Original customer question
+- Required tasks
+- Completed tasks
+- Intermediate tool results
+- Next agent
+- Final answer
+
+## Architecture
+
+```text
+Customer Question
+        ↓
+Supervisor
+        ↓
+ ┌───────────────┐
+ │ Order Agent   │
+ │ Inventory     │
+ │ Support Agent │
+ └───────────────┘
+        ↓
+Shared State
+        ↓
+Supervisor
+        ↓
+Next Agent or Finish
+        ↓
+Combined Response
+```
+
+## Multi-Step Requests
+
+The workflow supports questions involving several agents.
+
+Example:
+
+```text
+Check invoice 489434, stock 85048,
+and explain the return policy.
+```
+
+The supervisor can route this request through:
+
+1. Order agent
+2. Inventory agent
+3. Support agent
+
+The intermediate results are preserved and combined into the final response.
+
+## Error Handling
+
+The workflow handles:
+
+- Missing invoice numbers
+- Unknown product codes
+- Unavailable knowledge-base information
+- Incomplete customer requests
+
+The assistant reports unavailable information rather than inventing results.
+
+## Reused Components
+
+Day 22 reuses:
+
+```text
+src/day21_tool_agent.py
+src/day19_rag_assistant.py
+models/day18_faiss/
+```
+
+## Main Source File
+
+```text
+src/day22_multi_agent.py
+```
+
+## Notebook
+
+```text
+notebooks/day22_multi_agent.ipynb
+```
+
+## Running Day 22
+
+```bash
+python src/day22_multi_agent.py
+```
+
+## Milestone
+
+Day 22 integrates semantic retrieval, RAG, function calling, and multi-agent orchestration into a unified RetailMind support workflow.
+
+The resulting prototype can retrieve product and policy information and perform read-only historical order and inventory lookups through specialized agents.
